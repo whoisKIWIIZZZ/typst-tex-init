@@ -19,50 +19,82 @@ NO_OPEN = False
 SERVER_TOKEN = ""
 
 BOX_KINDS = ("note", "tip", "warn")
-BOX_KIND_TITLE = {"note": "注", "tip": "技巧", "warn": "注意"}
-BOX_KIND_TEXT = {
+BOX_TAGS = {"note": "提示", "tip": "技巧", "warn": "注意"}
+BOX_DEFAULT_LABEL = {"note": "注", "tip": "技巧", "warn": "注意"}
+BOX_DEFAULT_COLOR = {"note": "#356a99", "tip": "#3f7a5a", "warn": "#a5662b"}
+BOX_DEMO_TEXT = {
     "note": "提示框适合放补充说明、术语解释与延伸阅读。",
     "tip": "技巧框适合放推导捷径、实现建议与经验规则。",
     "warn": "注意框适合放常见错误、前提条件与边界情形。",
 }
 
-DEFAULT_BOXES = [
-    {"kind": "note", "title": "注", "text": BOX_KIND_TEXT["note"]},
-    {"kind": "tip", "title": "技巧", "text": BOX_KIND_TEXT["tip"]},
-    {"kind": "warn", "title": "注意", "text": BOX_KIND_TEXT["warn"]},
-]
+CJK_FONTS = {
+    "song": "FandolSong",
+    "hei": "FandolHei",
+    "kai": "FandolKai",
+    "fang": "FandolFang R",
+}
+LATIN_FONTS = {
+    "pagella": "TeX Gyre Pagella",
+    "heros": "TeX Gyre Heros",
+    "termes": "TeX Gyre Termes",
+}
+MATH_FONTS = {
+    "pagella": "TeX Gyre Pagella Math",
+    "ncm": "New Computer Modern Math",
+    "stix": "STIX Two Math",
+}
+LEADING = {"tight": 0.8, "normal": 1.0, "loose": 1.2}
+TABLE_SIZES = {"normal": "none", "10": "10pt", "9": "9pt"}
+QED_MARKS = {"stroked": "$square.stroked$", "filled": "$square.filled$", "none": "none"}
 
 DEFAULT_CONFIG = {
     "mode": "paper",
-    "margin": DEFAULT_MARGIN,
-    "tables": True,
-    "figures": True,
-    "theorems": True,
-    "cetz": False,
     "ratio": "16-9",
     "accent": "#2f5d8a",
-    "boxes": DEFAULT_BOXES,
+    "margin-x": 2.5,
+    "margin-y": 2.5,
+    "page-number": "center",
+    "cjk-font": "song",
+    "latin-font": "pagella",
+    "math-font": "pagella",
+    "paper-size": 11,
+    "slide-size": 18,
+    "leading": "normal",
+    "indent": True,
+    "heading-font": "heiti",
+    "heading-color": "#1f2937",
+    "heading-numbering": "1.1",
+    "tables": True,
+    "table-size": "normal",
+    "figures": True,
+    "callouts": True,
+    "callout-items": [
+        {"kind": "note", "label": "注", "color": "#356a99"},
+        {"kind": "tip", "label": "技巧", "color": "#3f7a5a"},
+        {"kind": "warn", "label": "注意", "color": "#a5662b"},
+    ],
+    "callout-radius": 3,
+    "callout-border": "left",
+    "callout-fill": "light",
+    "theorems": True,
+    "theorem-color": "#356a99",
+    "theorem-style": "bar",
+    "theorem-numbering": "continuous",
+    "proof-style": "box",
+    "qed": "stroked",
+    "cetz": False,
+    "slide-title-style": "line",
+    "slide-title-align": "left",
+    "title-slide-style": "center",
 }
 
-FONTS_TEMPLATE = r"""// 字体设置：Fandol（中文）+ TeX Gyre Pagella / Heros（西文）+ TeX Gyre Pagella Math（数学）
-// 用法：文档开头 #import "prem.typ": *，随后 #show: conf
-// 编译：typst compile main.typ
-
-#let latin = "TeX Gyre Pagella"
-#let cjk = "FandolSong"
-
-// 无衬线：西文 Heros，中文黑体
+COMMON_HELPERS = r"""
 #let heiti(body) = text(font: ("TeX Gyre Heros", "FandolHei"), body)
-// 楷体：中文用 FandolKai，西文保持 Pagella
 #let kaishu(body) = text(font: (latin, "FandolKai"), body)
-// 仿宋
 #let fangsong(body) = text(font: (latin, "FandolFang R"), body)
-// 等宽：按 x 高度与正文对齐（431/469）
 #let mono(body) = box(text(font: "Latin Modern Mono", size: 1.088em, body))
-"""
 
-IMAGE_TEXT_TEMPLATE = r"""
-// 左图右文：图占 width 指定的栏宽，正文在右栏顶部对齐
 #let image-text(img, body, width: 46%, gutter: 1.4em) = grid(
   columns: (width, 1fr),
   gutter: gutter,
@@ -77,54 +109,88 @@ CETZ_IMPORT = r"""
 #import "@preview/cetz:0.4.2": canvas, draw
 """
 
-SETTINGS_TEMPLATE = r"""
-// 本模板的默认配置，可直接修改
-#let page-margin = __MARGIN__cm
-#let center-tables = __CENTER_TABLES__
-#let center-figures = __CENTER_FIGURES__
-#let accent = rgb("__ACCENT__")
-"""
-
-BOXES_TEMPLATE = r"""
-// 提示框：左侧色条 + 浅色底，换颜色只需改 boxed 的第一个参数
-#let boxed(accent, title: none, body) = block(
-  width: 100%,
-  inset: (x: 1em, y: 0.7em),
-  radius: 3pt,
-  fill: accent.lighten(93%),
-  stroke: (left: 2.5pt + accent),
-  above: 1em,
-  below: 1em,
-)[
-  #set par(first-line-indent: 0pt, spacing: 0.7em)
-  #if title != none [
-    #text(size: 0.95em, weight: "bold", fill: accent.darken(15%))[#title]
-    #parbreak()
+CALL_OUT_DEFS = r"""
+// 提示框：颜色、圆角、边框位置与填充浓度都由 prem.typ 顶部的配置决定
+#let callout(accent, title: none, body) = {
+  let fill = if callout-fill == "none" {
+    none
+  } else if callout-fill == "medium" {
+    accent.lighten(88%)
+  } else {
+    accent.lighten(94%)
+  }
+  let stroke = if callout-border == "left" {
+    (left: 2.5pt + accent)
+  } else if callout-border == "all" {
+    1pt + accent
+  } else {
+    none
+  }
+  block(
+    width: 100%,
+    inset: (x: 1em, y: 0.7em),
+    radius: callout-radius,
+    fill: fill,
+    stroke: stroke,
+    breakable: false,
+    above: 1em,
+    below: 1em,
+  )[
+    #set par(first-line-indent: 0pt, spacing: 0.7em)
+    #if title != none [
+      #text(size: 0.95em, weight: "bold", fill: accent.darken(15%))[#title]
+      #parbreak()
+    ]
+    #body
   ]
-  #body
-]
-
-#let note(body, title: [注]) = boxed(rgb("#356a99"), title: title, body)
-#let tip(body, title: [技巧]) = boxed(rgb("#3f7a5a"), title: title, body)
-#let warn(body, title: [注意]) = boxed(rgb("#a5662b"), title: title, body)
+}
 """
 
-MATH_TEMPLATE = r"""
-// 定理类环境共用一个计数器；证明以右端方块结束
-#let theorem-counter = counter("theorem")
+THEOREM_DEFS = r"""
+// 定理类环境共用一个计数器，编号方式与外观由配置决定
+#let theorem-number = context {
+  let n = theorem-counter.get().first()
+  let sec = counter(heading).get()
+  if theorem-numbering == "section" and sec.len() > 0 {
+    numbering("1.1", sec.first(), n)
+  } else {
+    numbering("1", n)
+  }
+}
 
-#let theorem-block(kind, body, title: none, color: rgb("#356a99")) = block(
+#let theorem-fill = if theorem-style == "bar" {
+  theorem-color.lighten(94%)
+} else {
+  none
+}
+
+#let theorem-stroke = if theorem-style == "bar" {
+  (left: 2pt + theorem-color)
+} else if theorem-style == "line" {
+  (top: 0.8pt + theorem-color, bottom: 0.8pt + theorem-color)
+} else {
+  none
+}
+
+#let theorem-inset = if theorem-style == "plain" {
+  (x: 0em, y: 0.4em)
+} else {
+  (x: 0.9em, y: 0.6em)
+}
+
+#let theorem-block(kind, body, title: none) = block(
   width: 100%,
-  inset: (x: 0.9em, y: 0.6em),
+  inset: theorem-inset,
   radius: 3pt,
-  fill: color.lighten(94%),
-  stroke: (left: 2pt + color),
+  fill: theorem-fill,
+  stroke: theorem-stroke,
+  breakable: false,
   above: 0.9em,
   below: 0.9em,
 )[
   #set par(first-line-indent: 0pt, spacing: 0.6em)
   #theorem-counter.step()
-  #text(weight: "bold", fill: color.darken(20%))[#kind #context theorem-counter.display()#if title != none [（#title）]]
+  #text(weight: "bold", fill: theorem-color)[#kind #theorem-number#if title != none [（#title）]]
   #parbreak()
   #body
 ]
@@ -132,19 +198,23 @@ MATH_TEMPLATE = r"""
 #let theorem(body, title: none) = theorem-block("定理", body, title: title)
 #let lemma(body, title: none) = theorem-block("引理", body, title: title)
 #let corollary(body, title: none) = theorem-block("推论", body, title: title)
-#let definition(body, title: none) = theorem-block("定义", body, title: title, color: rgb("#3f7a5a"))
+#let definition(body, title: none) = theorem-block("定义", body, title: title)
+
+#let proof-fill = if proof-style == "box" { luma(248) } else { none }
+#let proof-stroke = if proof-style == "box" { (left: 1.5pt + luma(170)) } else { none }
 
 #let proof(body) = block(
   width: 100%,
   inset: (x: 0.9em, y: 0.6em),
   radius: 3pt,
-  fill: luma(248),
-  stroke: (left: 1.5pt + luma(170)),
+  fill: proof-fill,
+  stroke: proof-stroke,
+  breakable: false,
   above: 0.8em,
   below: 1em,
 )[
   #set par(first-line-indent: 0pt, spacing: 0.6em)
-  #text(weight: "bold")[证明.] #body #h(1fr) $square$
+  #text(weight: "bold")[证明.] #body #if qed != none [#h(1fr) #qed]
 ]
 """
 
@@ -184,23 +254,106 @@ PAPER_DEFS = r"""
 ]
 """
 
+SLIDES_DEFS = r"""
+// 幻灯片：标题页、章节页与内容页；标题栏样式与对齐由配置决定
+#let title-slide(title: [], subtitle: none, author: none, date: none) = {
+  if title-slide-style == "left" {
+    align(left + horizon)[
+      #set par(spacing: 0.5em)
+      #text(size: 2.2em, weight: "bold", fill: accent)[#title]
+      #v(0.3em)
+      #line(length: 32%, stroke: 2pt + accent)
+      #if subtitle != none [
+        #v(0.5em)
+        #text(size: 1.2em, fill: luma(100))[#subtitle]
+      ]
+      #v(1.6em)
+      #if author != none [
+        #text(size: 0.95em)[#author]
+      ]
+      #if date != none [
+        #v(0.2em)
+        #text(size: 0.85em, fill: luma(130))[#date]
+      ]
+    ]
+  } else {
+    align(center + horizon)[
+      #set par(spacing: 0.5em)
+      #text(size: 2.2em, weight: "bold", fill: accent)[#title]
+      #if subtitle != none [
+        #v(0.3em)
+        #text(size: 1.25em, fill: luma(100))[#subtitle]
+      ]
+      #if author != none [
+        #v(2.2em)
+        #text(size: 0.95em)[#author]
+      ]
+      #if date != none [
+        #v(0.2em)
+        #text(size: 0.85em, fill: luma(130))[#date]
+      ]
+    ]
+  }
+}
+
+#let slide-head(title) = {
+  let label = text(size: 1.5em, weight: "bold", fill: accent)[#title]
+  if slide-title-style == "band" {
+    block(
+      width: 100%,
+      below: 1em,
+      fill: accent.lighten(90%),
+      inset: (x: 0.7em, y: 0.45em),
+      radius: 3pt,
+    )[#align(slide-title-align, label)]
+  } else if slide-title-style == "bar" {
+    block(
+      width: 100%,
+      below: 1em,
+      stroke: (left: 4pt + accent),
+      inset: (left: 0.7em),
+    )[#align(slide-title-align, label)]
+  } else if slide-title-style == "plain" {
+    block(width: 100%, below: 1em)[#align(slide-title-align, label)]
+  } else {
+    block(width: 100%, below: 1em)[
+      #align(slide-title-align, label)
+      #v(0.15em)
+      #line(length: 100%, stroke: 0.8pt + accent)
+    ]
+  }
+}
+
+#let slide(title: none, body) = {
+  pagebreak(weak: true)
+  slide-head(title)
+  body
+}
+
+#let section-slide(title) = {
+  pagebreak(weak: true)
+  align(center + horizon)[
+    #text(size: 1.9em, weight: "bold", fill: accent)[#title]
+  ]
+}
+"""
+
 PAPER_CONF = r"""
 #let conf(body) = {
-  set page(paper: "a4", margin: page-margin, numbering: "1", number-align: center)
-  set text(font: (latin, cjk), size: 11pt, lang: "zh", region: "cn")
-  // 行距 0.8em 对应 ctex 的 1.3 倍行距；段间距取一行
+  set page(paper: "a4", margin: page-margin, numbering: page-numbering, number-align: page-number-align)
+  set text(font: (latin, cjk), size: body-size, lang: "zh", region: "cn")
   set par(
     justify: true,
-    leading: 0.8em,
-    spacing: 0.8em,
-    first-line-indent: (amount: 2em, all: true),
+    leading: line-leading,
+    spacing: line-leading,
+    first-line-indent: (amount: first-indent, all: true),
   )
   set list(indent: 2em, spacing: 0.55em)
   set enum(indent: 2em, spacing: 0.55em)
 
-  // 节标题：\Large / \large / \normalsize 加粗，编号与标题间空 1em
-  set heading(numbering: "1.1")
+  set heading(numbering: heading-numbering)
   show heading: it => {
+    if it.level == 1 { theorem-counter.update(0) }
     let (size, above, below) = if it.level == 1 {
       (14.4pt, 1.83em, 1.25em)
     } else if it.level == 2 {
@@ -213,64 +366,26 @@ PAPER_CONF = r"""
     }
     block(above: above, below: below, sticky: true)[
       #set par(first-line-indent: 0pt)
-      #text(font: (latin, cjk), size: size, weight: "bold")[#num#it.body]
+      #text(font: heading-font, size: size, weight: "bold", fill: heading-color)[#num#it.body]
     ]
   }
 
-  show math.equation: set text(font: "TeX Gyre Pagella Math")
+  show math.equation: set text(font: math-font)
   show math.equation.where(block: true): set block(above: 10pt, below: 10pt)
 
-  if center-tables {
-    show table: it => align(center, it)
+  show table: it => {
+    let body = if table-size != none { text(size: table-size, it) } else { it }
+    if table-center { align(center, body) } else { body }
   }
-  if center-figures {
+  if figure-center {
     show figure: set align(center)
     show figure.caption: it => align(center, it)
     show image: it => align(center, it)
   }
 
-  // 强调：中文用楷体，西文用 Pagella 斜体
   show emph: it => text(font: (latin, "FandolKai"), style: "italic", it.body)
 
   body
-}
-"""
-
-SLIDES_DEFS = r"""
-// 幻灯片：标题页、章节页与内容页都用显式组件，不依赖额外主题包
-#let title-slide(title: [], subtitle: none, author: none, date: none) = align(center + horizon)[
-  #set par(spacing: 0.5em)
-  #text(size: 2.2em, weight: "bold", fill: accent)[#title]
-  #if subtitle != none [
-    #v(0.3em)
-    #text(size: 1.25em, fill: luma(100))[#subtitle]
-  ]
-  #if author != none [
-    #v(2.2em)
-    #text(size: 0.95em)[#author]
-  ]
-  #if date != none [
-    #v(0.2em)
-    #text(size: 0.85em, fill: luma(130))[#date]
-  ]
-]
-
-#let slide(title: none, body) = {
-  pagebreak(weak: true)
-  block(width: 100%, below: 1.1em)[
-    #set par(first-line-indent: 0pt)
-    #text(size: 1.5em, weight: "bold", fill: accent)[#title]
-    #v(0.15em)
-    #line(length: 100%, stroke: 0.8pt + accent)
-  ]
-  body
-}
-
-#let section-slide(title) = {
-  pagebreak(weak: true)
-  align(center + horizon)[
-    #text(size: 1.9em, weight: "bold", fill: accent)[#title]
-  ]
 }
 """
 
@@ -279,26 +394,27 @@ SLIDES_CONF = r"""
   set page(
     paper: "__PAPER__",
     margin: page-margin,
-    numbering: "1",
-    number-align: right,
+    numbering: page-numbering,
+    number-align: page-number-align,
   )
-  set text(font: (latin, cjk), size: 18pt, lang: "zh", region: "cn")
+  set text(font: (latin, cjk), size: body-size, lang: "zh", region: "cn")
   set par(
     justify: false,
-    leading: 0.95em,
-    spacing: 0.8em,
+    leading: line-leading,
+    spacing: line-leading,
     first-line-indent: 0pt,
   )
   set list(indent: 1.2em, spacing: 0.55em)
   set enum(indent: 1.2em, spacing: 0.55em)
 
-  show math.equation: set text(font: "TeX Gyre Pagella Math")
+  show math.equation: set text(font: math-font)
   show math.equation.where(block: true): set block(above: 10pt, below: 10pt)
 
-  if center-tables {
-    show table: it => align(center, it)
+  show table: it => {
+    let body = if table-size != none { text(size: table-size, it) } else { it }
+    if table-center { align(center, body) } else { body }
   }
-  if center-figures {
+  if figure-center {
     show figure: set align(center)
     show figure.caption: it => align(center, it)
     show image: it => align(center, it)
@@ -324,20 +440,20 @@ PAPER_HEAD = r"""// 编译：typst compile main.typ
 )
 
 #abstract-block[
-  摘要示例：中文正文使用 FandolSong（宋体），西文使用 TeX Gyre Pagella，数学使用 TeX Gyre Pagella Math。
+  摘要示例：中文正文使用所选的中文与西文字体，数学使用所选数学字体；页边距、行距与首行缩进都由 prem.typ 顶部的配置决定。
 ]
 
 = 引言
-这是中文正文示例，_楷体用于强调_，*宋体加粗用于强调*，#heiti[黑体用于无衬线文字]，#mono[code/path.sh] 使用等宽字体。
+这是中文正文示例，_楷体用于强调_，*正文加粗用于强调*，#heiti[黑体用于无衬线文字]，#mono[code/path.sh] 使用等宽字体。
 
 行内公式 $x_i in bb(R)^d$，行间公式：
 $ cal(L)(theta) = sum_(i=1)^n norm(f_theta (x_i) - y_i)_2^2 + lambda norm(theta)_1 . $
 
 == 字体对照
-中文正文与加粗使用宋体，强调使用楷体，节标题使用宋体加粗。西文正文、无衬线、等宽分别使用 Pagella、Heros、Latin Modern Mono。
+中文正文、标题、强调分别使用配置中选定的字体；西文与等宽字体同样来自配置。
 
 == 表格与图
-表格默认居中，图与其题注默认居中；两者都由 prem.typ 顶部的开关控制。
+表格与图的居中和表格字号由配置决定，正文中的设置只是默认值。
 
 #table(
   columns: (auto, auto, 1fr),
@@ -346,9 +462,9 @@ $ cal(L)(theta) = sum_(i=1)^n norm(f_theta (x_i) - y_i)_2^2 + lambda norm(theta)
   table.hline(stroke: 0.5pt),
   [项目], [字体], [用途],
   table.hline(stroke: 0.5pt),
-  [正文], [FandolSong], [中文段落与标题],
-  [西文], [TeX Gyre Pagella], [拉丁字母与数字],
-  [数学], [TeX Gyre Pagella Math], [行内与行间公式],
+  [正文], [中文字体], [中文段落与标题],
+  [西文], [西文字体], [拉丁字母与数字],
+  [数学], [数学字体], [行内与行间公式],
   table.hline(stroke: 0.5pt),
 )
 
@@ -361,7 +477,7 @@ $ cal(L)(theta) = sum_(i=1)^n norm(f_theta (x_i) - y_i)_2^2 + lambda norm(theta)
     stroke: 1pt + luma(190),
     align(center + horizon, text(fill: luma(120))[示例图占位]),
   ),
-  caption: [示例图：默认居中，题注也居中],
+  caption: [示例图：居中与题注位置由配置控制],
 )
 
 左图右文：把图放在左栏，文字放在右栏。
@@ -386,9 +502,9 @@ SLIDES_HEAD = r"""// 编译：typst compile main.typ
 )
 
 #slide(title: "要点")[
-  - 第一点：一页只讲一件事
-  - 第二点：公式与列表保持大字号
-  - 第三点：#mono[slide] 组件会自动分页
+  - 一页只讲一件事
+  - 字号、行距与页边距由配置决定
+  - #mono[slide] 组件自动分页
 ]
 
 #slide(title: "公式")[
@@ -405,8 +521,8 @@ SLIDES_HEAD = r"""// 编译：typst compile main.typ
     table.hline(stroke: 0.5pt),
     [项目], [字体], [用途],
     table.hline(stroke: 0.5pt),
-    [正文], [FandolSong], [中文段落与标题],
-    [西文], [TeX Gyre Pagella], [拉丁字母与数字],
+    [正文], [中文字体], [中文段落与标题],
+    [西文], [西文字体], [拉丁字母与数字],
     table.hline(stroke: 0.5pt),
   )
 
@@ -421,7 +537,7 @@ SLIDES_HEAD = r"""// 编译：typst compile main.typ
       stroke: 1pt + luma(190),
       align(center + horizon, text(fill: luma(120))[示例图占位]),
     ),
-    caption: [示例图：默认居中，题注也居中],
+    caption: [示例图：居中与题注位置由配置控制],
   )
 ]
 """
@@ -441,6 +557,8 @@ THEOREM_SLIDE = r"""
 #slide(title: "定理与证明")[
   #theorem[对任意实数 $x$，有 $x^2 >= 0$。]
   #proof[由 $x^2 = x dot x$ 与实数的有序性直接得到。]
+
+  #definition(title: [二次型])[形如 $sum_(i,j) a_(i j) x_i x_j$ 的齐次多项式称为二次型。]
 ]
 """
 
@@ -449,7 +567,7 @@ CETZ_BODY = r"""canvas({
     line((0, 0), (6.4, 0))
     line((0, -1.2), (0, 1.2))
     let pts = range(0, 65).map(i => (i * 0.1, calc.sin(i * 0.1)))
-    line(..pts, stroke: rgb("#356a99"))
+    line(..pts, stroke: accent)
   })"""
 
 CETZ_DEMO = """
@@ -478,44 +596,102 @@ def typst_bool(value):
     return "true" if value else "false"
 
 
+def hex_color(value, fallback):
+    text = str(value)
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", text):
+        return text.lower()
+    return fallback
+
+
+def settings_block(config):
+    cjk = CJK_FONTS[config["cjk-font"]]
+    latin = LATIN_FONTS[config["latin-font"]]
+    math_font = MATH_FONTS[config["math-font"]]
+    heading_font = {
+        "heiti": '(latin, "FandolHei")',
+        "song": "(latin, cjk)",
+        "kai": '(latin, "FandolKai")',
+    }[config["heading-font"]]
+    page_numbering = '"1"' if config["page-number"] != "none" else "none"
+    page_align = config["page-number"] if config["page-number"] != "none" else "center"
+    heading_numbering = "none" if config["heading-numbering"] == "none" else f'"{config["heading-numbering"]}"'
+    first_indent = "2em" if config["indent"] else "0pt"
+    body_size = config["paper-size"] if config["mode"] == "paper" else config["slide-size"]
+    table_size = TABLE_SIZES[config["table-size"]]
+    qed = QED_MARKS[config["qed"]]
+
+    lines = [
+        "// 本模板的配置；改这里即可调整版式",
+        f'#let latin = "{latin}"',
+        f'#let cjk = "{cjk}"',
+        f'#let accent = rgb("{config["accent"]}")',
+        f'#let math-font = "{math_font}"',
+        f'#let body-size = {body_size:g}pt',
+        f'#let line-leading = {LEADING[config["leading"]]:g}em',
+        f'#let first-indent = {first_indent}',
+        f'#let page-margin = (x: {config["margin-x"]:g}cm, y: {config["margin-y"]:g}cm)',
+        f'#let page-numbering = {page_numbering}',
+        f'#let page-number-align = {page_align}',
+        f'#let heading-numbering = {heading_numbering}',
+        f'#let heading-font = {heading_font}',
+        f'#let heading-color = rgb("{config["heading-color"]}")',
+        f'#let table-center = {typst_bool(config["tables"])}',
+        f'#let table-size = {table_size}',
+        f'#let figure-center = {typst_bool(config["figures"])}',
+        f'#let callout-radius = {config["callout-radius"]:g}pt',
+        f'#let callout-border = "{config["callout-border"]}"',
+        f'#let callout-fill = "{config["callout-fill"]}"',
+        f'#let theorem-color = rgb("{config["theorem-color"]}")',
+        f'#let theorem-style = "{config["theorem-style"]}"',
+        f'#let theorem-numbering = "{config["theorem-numbering"]}"',
+        f'#let proof-style = "{config["proof-style"]}"',
+        f'#let qed = {qed}',
+        '#let theorem-counter = counter("theorem")',
+        f'#let slide-title-style = "{config["slide-title-style"]}"',
+        f'#let slide-title-align = {config["slide-title-align"]}',
+        f'#let title-slide-style = "{config["title-slide-style"]}"',
+    ]
+    return "\n".join(lines)
+
+
+def callout_defs(config):
+    lines = [CALL_OUT_DEFS.strip()]
+    for item in config["callout-items"]:
+        kind = item["kind"]
+        label = item["label"]
+        color = item["color"]
+        lines.append(f'#let {kind}(body, title: [{label}]) = callout(rgb("{color}"), title: title, body)')
+    return "\n".join(lines)
+
+
 def build_prem(config):
-    parts = [FONTS_TEMPLATE, IMAGE_TEXT_TEMPLATE]
+    parts = [COMMON_HELPERS, settings_block(config)]
     if config["cetz"]:
         parts.append(CETZ_IMPORT)
-    parts.append(SETTINGS_TEMPLATE)
-    if config["boxes"]:
-        parts.append(BOXES_TEMPLATE)
+    if config["callouts"]:
+        parts.append(callout_defs(config))
     if config["theorems"]:
-        parts.append(MATH_TEMPLATE)
+        parts.append(THEOREM_DEFS)
     if config["mode"] == "paper":
         parts.extend([PAPER_DEFS, PAPER_CONF])
     else:
-        parts.extend([SLIDES_DEFS, SLIDES_CONF])
-    text = "\n".join(parts)
-    text = text.replace("__MARGIN__", f'{config["margin"]:g}')
-    text = text.replace("__CENTER_TABLES__", typst_bool(config["tables"]))
-    text = text.replace("__CENTER_FIGURES__", typst_bool(config["figures"]))
-    text = text.replace("__ACCENT__", config["accent"])
-    text = text.replace("__PAPER__", "presentation-" + config["ratio"])
-    return text
+        parts.extend([SLIDES_DEFS, SLIDES_CONF.replace("__PAPER__", "presentation-" + config["ratio"])])
+    return "\n".join(parts)
 
 
-def box_markup(box):
-    kind = box["kind"]
-    title = typst_string(box["title"])
-    return f'#{kind}(title: "{title}")[{box["text"]}]'
+def callouts_demo(config):
+    if not config["callouts"]:
+        return ""
+    labels = {item["kind"]: item["label"] for item in config["callout-items"]}
+    lines = [f"#note[{BOX_DEMO_TEXT['note']}]", f"#tip[{BOX_DEMO_TEXT['tip']}]", f"#warn[{BOX_DEMO_TEXT['warn']}]"]
+    return "\n= 提示框\n" + "\n\n".join(lines) + "\n"
 
 
-def boxes_demo(boxes, mode):
-    if mode == "paper":
-        lines = [box_markup(box) for box in boxes]
-        return "\n= 提示框\n" + "\n\n".join(lines) + "\n"
-    slides = []
-    for index in range(0, len(boxes), 3):
-        chunk = boxes[index:index + 3]
-        title = "提示框" if index == 0 else "提示框（续）"
-        slides.append(f'#slide(title: "{title}")[\n' + "\n\n".join(box_markup(box) for box in chunk) + "\n]\n")
-    return "".join(slides)
+def callouts_slide(config):
+    if not config["callouts"]:
+        return ""
+    lines = [f"#note[{BOX_DEMO_TEXT['note']}]", f"#tip[{BOX_DEMO_TEXT['tip']}]", f"#warn[{BOX_DEMO_TEXT['warn']}]"]
+    return '\n#slide(title: "提示框")[\n' + "\n\n".join(lines) + "\n]\n"
 
 
 def build_main(config):
@@ -523,16 +699,14 @@ def build_main(config):
         parts = [PAPER_HEAD]
         if config["theorems"]:
             parts.append(THEOREM_DEMO)
-        if config["boxes"]:
-            parts.append(boxes_demo(config["boxes"], "paper"))
+        parts.append(callouts_demo(config))
         if config["cetz"]:
             parts.append(CETZ_DEMO)
     else:
         parts = [SLIDES_HEAD]
         if config["theorems"]:
             parts.append(THEOREM_SLIDE)
-        if config["boxes"]:
-            parts.append(boxes_demo(config["boxes"], "slides"))
+        parts.append(callouts_slide(config))
         if config["cetz"]:
             parts.append(CETZ_SLIDE)
     return "".join(parts)
@@ -541,42 +715,79 @@ def build_main(config):
 def normalize_config(raw):
     if not isinstance(raw, dict):
         raw = {}
-    try:
-        margin = float(raw.get("margin", DEFAULT_MARGIN))
-    except (TypeError, ValueError):
-        margin = DEFAULT_MARGIN
-    margin = round(min(max(margin, 1.0), 6.0), 2)
 
-    mode = "slides" if raw.get("mode") == "slides" else "paper"
-    ratio = "4-3" if raw.get("ratio") == "4-3" else "16-9"
-    accent = str(raw.get("accent", DEFAULT_CONFIG["accent"]))
-    if not re.fullmatch(r"#[0-9a-fA-F]{6}", accent):
-        accent = DEFAULT_CONFIG["accent"]
+    def number(key, fallback, low, high):
+        try:
+            value = float(raw.get(key, fallback))
+        except (TypeError, ValueError):
+            value = fallback
+        return round(min(max(value, low), high), 2)
 
-    raw_boxes = raw.get("boxes", DEFAULT_BOXES)
-    if not isinstance(raw_boxes, list):
-        raw_boxes = DEFAULT_BOXES
-    boxes = []
-    for item in raw_boxes[:12]:
+    raw_items = raw.get("callout-items", DEFAULT_CONFIG["callout-items"])
+    if not isinstance(raw_items, list):
+        raw_items = DEFAULT_CONFIG["callout-items"]
+    items_by_kind = {}
+    for item in raw_items:
         if not isinstance(item, dict):
             continue
         kind = item.get("kind")
         if kind not in BOX_KINDS:
-            kind = "note"
-        title = str(item.get("title") or "").strip()[:40] or BOX_KIND_TITLE[kind]
-        text = str(item.get("text") or "").strip()[:400] or BOX_KIND_TEXT[kind]
-        boxes.append({"kind": kind, "title": title, "text": text})
+            continue
+        label = str(item.get("label") or "").strip()[:20] or BOX_DEFAULT_LABEL[kind]
+        label = label.replace("[", "(").replace("]", ")")
+        items_by_kind[kind] = {
+            "kind": kind,
+            "label": label,
+            "color": hex_color(item.get("color"), BOX_DEFAULT_COLOR[kind]),
+        }
+    callout_items = []
+    for kind in BOX_KINDS:
+        callout_items.append(items_by_kind.get(kind, {
+            "kind": kind,
+            "label": BOX_DEFAULT_LABEL[kind],
+            "color": BOX_DEFAULT_COLOR[kind],
+        }))
 
+    def choice(key, allowed, fallback):
+        value = raw.get(key, fallback)
+        return value if value in allowed else fallback
+
+    mode = "slides" if raw.get("mode") == "slides" else "paper"
     return {
         "mode": mode,
-        "margin": margin,
+        "ratio": choice("ratio", ("16-9", "4-3"), "16-9"),
+        "accent": hex_color(raw.get("accent"), DEFAULT_CONFIG["accent"]),
+        "margin-x": number("margin-x", 2.5, 1.0, 5.0),
+        "margin-y": number("margin-y", 2.5, 1.0, 5.0),
+        "page-number": choice("page-number", ("center", "right", "none"), "center"),
+        "cjk-font": choice("cjk-font", CJK_FONTS, "song"),
+        "latin-font": choice("latin-font", LATIN_FONTS, "pagella"),
+        "math-font": choice("math-font", MATH_FONTS, "pagella"),
+        "paper-size": number("paper-size", 11, 9, 14),
+        "slide-size": number("slide-size", 18, 14, 30),
+        "leading": choice("leading", LEADING, "normal"),
+        "indent": bool(raw.get("indent", True)),
+        "heading-font": choice("heading-font", ("heiti", "song", "kai"), "heiti"),
+        "heading-color": hex_color(raw.get("heading-color"), DEFAULT_CONFIG["heading-color"]),
+        "heading-numbering": choice("heading-numbering", ("1.1", "1.1.1", "none"), "1.1"),
         "tables": bool(raw.get("tables", True)),
+        "table-size": choice("table-size", TABLE_SIZES, "normal"),
         "figures": bool(raw.get("figures", True)),
+        "callouts": bool(raw.get("callouts", True)),
+        "callout-items": callout_items,
+        "callout-radius": choice("callout-radius", (0, 3, 8), 3),
+        "callout-border": choice("callout-border", ("left", "all", "none"), "left"),
+        "callout-fill": choice("callout-fill", ("none", "light", "medium"), "light"),
         "theorems": bool(raw.get("theorems", True)),
+        "theorem-color": hex_color(raw.get("theorem-color"), DEFAULT_CONFIG["theorem-color"]),
+        "theorem-style": choice("theorem-style", ("bar", "line", "plain"), "bar"),
+        "theorem-numbering": choice("theorem-numbering", ("continuous", "section"), "continuous"),
+        "proof-style": choice("proof-style", ("box", "plain"), "box"),
+        "qed": choice("qed", QED_MARKS, "stroked"),
         "cetz": bool(raw.get("cetz", False)),
-        "ratio": ratio,
-        "accent": accent,
-        "boxes": boxes,
+        "slide-title-style": choice("slide-title-style", ("line", "band", "bar", "plain"), "line"),
+        "slide-title-align": choice("slide-title-align", ("left", "center"), "left"),
+        "title-slide-style": choice("title-slide-style", ("center", "left"), "center"),
     }
 
 
@@ -717,47 +928,45 @@ INDEX_HTML = """<!doctype html>
   * { box-sizing: border-box; }
   body { margin: 0; height: 100vh; display: flex; background: var(--bg); color: var(--ink);
          font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
-  aside { width: 360px; flex: none; background: var(--panel); border-right: 1px solid var(--line);
-          padding: 26px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
-  aside > * { flex-shrink: 0; }
-  h1 { font-size: 19px; margin: 0 0 6px; }
+  aside { width: 370px; flex: none; background: var(--panel); border-right: 1px solid var(--line);
+          padding: 24px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  aside > * { flex-shrink: 0; max-width: 100%; }
+  h1 { font-size: 19px; margin: 0 0 4px; }
   .lead { margin: 0; color: var(--muted); font-size: 12.5px; }
+  details { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  summary { cursor: pointer; font-weight: 600; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; float: right; color: var(--muted); font-weight: 400; }
+  details[open] summary::after { content: "−"; }
+  details[open] summary { margin-bottom: 10px; }
   fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0;
              min-width: 0; width: 100%; }
   legend { padding: 0 6px; color: var(--muted); font-size: 12px; }
-  aside > * { max-width: 100%; }
-  .field { display: flex; flex-direction: column; gap: 6px; }
-  .field > label { font-weight: 600; }
-  .range-row { display: flex; align-items: center; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field > label { font-weight: 500; font-size: 12.5px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 10px; }
+  .grid2 .full { grid-column: 1 / -1; }
   input[type=range] { flex: 1; accent-color: var(--accent); }
   output { min-width: 58px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
   .check { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
   .check input { accent-color: var(--accent); }
-  small { color: var(--muted); display: block; }
+  small { color: var(--muted); display: block; font-size: 12px; }
   .segmented { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .segmented label { flex: 1; text-align: center; padding: 8px 0; cursor: pointer; font-weight: 600; }
   .segmented input { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
   .segmented label:has(input:checked) { background: var(--accent); color: var(--accent-ink); }
   .segmented label + label { border-left: 1px solid var(--line); }
   .mode-slides .paper-only, .mode-paper .slides-only { display: none; }
-  select, input[type=text], input[type=color], textarea {
+  select, input[type=text], input[type=number], input[type=color] {
     font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line);
-    border-radius: 6px; padding: 6px 8px;
+    border-radius: 6px; padding: 6px 8px; width: 100%;
   }
-  input[type=color] { padding: 2px; width: 44px; height: 30px; }
-  textarea { width: 100%; resize: vertical; min-height: 46px; }
-  .box-row { border-top: 1px dashed var(--line); padding: 10px 0 8px; display: flex; flex-direction: column;
-             gap: 6px; min-width: 0; }
-  .box-row:first-child { border-top: 0; padding-top: 2px; }
-  .box-line { display: flex; gap: 6px; align-items: center; }
-  .box-line select { width: 76px; }
-  .box-line input { flex: 1; min-width: 0; }
-  .box-remove { border: 0; background: transparent; color: var(--muted); font-size: 18px;
-                line-height: 1; cursor: pointer; padding: 2px 6px; }
-  .box-remove:hover { color: #b91c1c; }
+  input[type=color] { padding: 2px; height: 32px; }
+  .callout-row { display: grid; grid-template-columns: 46px 1fr 42px; gap: 8px; align-items: center;
+                 margin-bottom: 8px; }
+  .callout-row .tag { color: var(--muted); font-size: 12px; }
   button { border: 0; border-radius: 8px; padding: 11px 14px; font: inherit; font-weight: 600;
            background: var(--accent); color: var(--accent-ink); cursor: pointer; }
-  button.secondary { background: transparent; color: var(--muted); border: 1px dashed var(--line); padding: 7px 10px; }
   button:disabled { opacity: .55; cursor: default; }
   .hint { min-height: 20px; color: var(--muted); font-size: 12.5px; white-space: pre-wrap; word-break: break-word; }
   .hint.error { color: #b91c1c; }
@@ -774,7 +983,7 @@ INDEX_HTML = """<!doctype html>
 <aside>
   <div>
     <h1>typstinit</h1>
-    <p class="lead">Fandol + Pagella 的中文 Typst 模板。右侧是实际编译结果，配置会写进 prem.typ。</p>
+    <p class="lead">字体、页边距、框的样式与幻灯片版式都写进 prem.typ，右侧是实际编译结果。</p>
   </div>
 
   <div class="segmented">
@@ -782,52 +991,196 @@ INDEX_HTML = """<!doctype html>
     <label><input type="radio" name="mode" value="slides" id="mode-slides"><span>幻灯片</span></label>
   </div>
 
-  <div class="field">
-    <label for="margin">页边距</label>
-    <div class="range-row">
-      <input type="range" id="margin" min="1.5" max="4" step="0.1" value="2.5">
-      <output id="margin-out">2.5 cm</output>
+  <details open>
+    <summary>页面</summary>
+    <div class="grid2">
+      <div class="field"><label for="margin-x">左右边距 (cm)</label><input type="number" id="margin-x" min="1" max="5" step="0.1"></div>
+      <div class="field"><label for="margin-y">上下边距 (cm)</label><input type="number" id="margin-y" min="1" max="5" step="0.1"></div>
+      <div class="field full"><label for="page-number">页码</label>
+        <select id="page-number">
+          <option value="center">底部居中</option>
+          <option value="right">底部靠右</option>
+          <option value="none">不显示</option>
+        </select>
+      </div>
     </div>
-  </div>
+  </details>
 
-  <fieldset class="paper-only">
-    <legend>论文默认行为</legend>
-    <label class="check"><input type="checkbox" id="tables"> 表格居中</label>
-    <label class="check"><input type="checkbox" id="figures"> 图与图题居中</label>
-  </fieldset>
-
-  <fieldset class="slides-only">
-    <legend>幻灯片</legend>
-    <div class="field">
-      <label for="ratio">版式</label>
-      <select id="ratio">
-        <option value="16-9">16:9</option>
-        <option value="4-3">4:3</option>
-      </select>
+  <details open>
+    <summary>字体与正文</summary>
+    <div class="grid2">
+      <div class="field"><label for="cjk-font">中文字体</label>
+        <select id="cjk-font">
+          <option value="song">宋体 FandolSong</option>
+          <option value="hei">黑体 FandolHei</option>
+          <option value="kai">楷体 FandolKai</option>
+          <option value="fang">仿宋 FandolFang</option>
+        </select>
+      </div>
+      <div class="field"><label for="latin-font">西文字体</label>
+        <select id="latin-font">
+          <option value="pagella">Pagella</option>
+          <option value="heros">Heros</option>
+          <option value="termes">Termes</option>
+        </select>
+      </div>
+      <div class="field full"><label for="math-font">数学字体</label>
+        <select id="math-font">
+          <option value="pagella">TeX Gyre Pagella Math</option>
+          <option value="ncm">New Computer Modern Math</option>
+          <option value="stix">STIX Two Math</option>
+        </select>
+      </div>
+      <div class="field paper-only"><label for="paper-size">论文字号 (pt)</label><input type="number" id="paper-size" min="9" max="14" step="0.5"></div>
+      <div class="field slides-only"><label for="slide-size">幻灯片字号 (pt)</label><input type="number" id="slide-size" min="14" max="30" step="1"></div>
+      <div class="field"><label for="leading">行距</label>
+        <select id="leading">
+          <option value="tight">紧凑</option>
+          <option value="normal">标准</option>
+          <option value="loose">宽松</option>
+        </select>
+      </div>
+      <label class="check paper-only full"><input type="checkbox" id="indent"> 首行缩进 2em</label>
     </div>
-    <div class="check">
-      <label for="accent">主题色</label>
-      <input type="color" id="accent" value="#2f5d8a">
+  </details>
+
+  <details class="paper-only">
+    <summary>标题与编号</summary>
+    <div class="grid2">
+      <div class="field"><label for="heading-font">标题字体</label>
+        <select id="heading-font">
+          <option value="heiti">黑体</option>
+          <option value="song">宋体</option>
+          <option value="kai">楷体</option>
+        </select>
+      </div>
+      <div class="field"><label for="heading-color">标题颜色</label><input type="color" id="heading-color"></div>
+      <div class="field full"><label for="heading-numbering">编号</label>
+        <select id="heading-numbering">
+          <option value="1.1">1.1</option>
+          <option value="1.1.1">1.1.1</option>
+          <option value="none">不编号</option>
+        </select>
+      </div>
     </div>
-  </fieldset>
+  </details>
 
-  <fieldset>
-    <legend>数学环境</legend>
-    <label class="check"><input type="checkbox" id="theorems"> 定理、引理、定义与证明框</label>
-  </fieldset>
+  <details>
+    <summary>表格与图</summary>
+    <div class="grid2">
+      <label class="check full"><input type="checkbox" id="tables"> 表格居中</label>
+      <div class="field full"><label for="table-size">表格字号</label>
+        <select id="table-size">
+          <option value="normal">跟随正文</option>
+          <option value="10">10pt</option>
+          <option value="9">9pt</option>
+        </select>
+      </div>
+      <label class="check full"><input type="checkbox" id="figures"> 图与题注居中</label>
+    </div>
+  </details>
 
-  <fieldset>
-    <legend>绘图</legend>
+  <details>
+    <summary>提示框</summary>
+    <label class="check"><input type="checkbox" id="callouts"> 启用提示框</label>
+    <div id="callout-list"></div>
+    <div class="grid2">
+      <div class="field"><label for="callout-radius">圆角</label>
+        <select id="callout-radius">
+          <option value="0">直角</option>
+          <option value="3">小圆角</option>
+          <option value="8">大圆角</option>
+        </select>
+      </div>
+      <div class="field"><label for="callout-border">边框</label>
+        <select id="callout-border">
+          <option value="left">左侧色条</option>
+          <option value="all">全边框</option>
+          <option value="none">无边框</option>
+        </select>
+      </div>
+      <div class="field full"><label for="callout-fill">填充</label>
+        <select id="callout-fill">
+          <option value="none">无</option>
+          <option value="light">浅色</option>
+          <option value="medium">中浅色</option>
+        </select>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>定理与证明</summary>
+    <label class="check"><input type="checkbox" id="theorems"> 启用定理、引理、定义与证明</label>
+    <div class="grid2">
+      <div class="field"><label for="theorem-color">定理颜色</label><input type="color" id="theorem-color"></div>
+      <div class="field"><label for="theorem-style">定理形状</label>
+        <select id="theorem-style">
+          <option value="bar">色条 + 浅底</option>
+          <option value="line">上下线</option>
+          <option value="plain">纯文字</option>
+        </select>
+      </div>
+      <div class="field"><label for="theorem-numbering">定理编号</label>
+        <select id="theorem-numbering">
+          <option value="continuous">全文连续</option>
+          <option value="section">按节重新编号</option>
+        </select>
+      </div>
+      <div class="field"><label for="proof-style">证明框</label>
+        <select id="proof-style">
+          <option value="box">灰底框</option>
+          <option value="plain">无框</option>
+        </select>
+      </div>
+      <div class="field"><label for="qed">证毕符号</label>
+        <select id="qed">
+          <option value="stroked">空心方块</option>
+          <option value="filled">实心方块</option>
+          <option value="none">无</option>
+        </select>
+      </div>
+    </div>
+  </details>
+
+  <details class="slides-only">
+    <summary>幻灯片版式</summary>
+    <div class="grid2">
+      <div class="field"><label for="ratio">比例</label>
+        <select id="ratio">
+          <option value="16-9">16:9</option>
+          <option value="4-3">4:3</option>
+        </select>
+      </div>
+      <div class="field"><label for="accent">主题色</label><input type="color" id="accent"></div>
+      <div class="field"><label for="slide-title-style">标题栏</label>
+        <select id="slide-title-style">
+          <option value="line">下划线</option>
+          <option value="band">色块</option>
+          <option value="bar">左侧竖条</option>
+          <option value="plain">纯文字</option>
+        </select>
+      </div>
+      <div class="field"><label for="slide-title-align">标题对齐</label>
+        <select id="slide-title-align">
+          <option value="left">左对齐</option>
+          <option value="center">居中</option>
+        </select>
+      </div>
+      <div class="field full"><label for="title-slide-style">标题页</label>
+        <select id="title-slide-style">
+          <option value="center">居中</option>
+          <option value="left">左对齐</option>
+        </select>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>绘图</summary>
     <label class="check"><input type="checkbox" id="cetz"> cetz 坐标与曲线</label>
     <small>首次编译从 packages.typst.org 下载 cetz。</small>
-  </fieldset>
-
-  <fieldset>
-    <legend>提示框</legend>
-    <div id="box-list"></div>
-    <button type="button" id="add-box" class="secondary">添加一个</button>
-    <small>留空则使用该类型的默认标题与文字。</small>
-  </fieldset>
+  </details>
 
   <label class="check"><input type="checkbox" id="editor" checked> 生成后打开 VS Code</label>
 
@@ -845,58 +1198,41 @@ INDEX_HTML = """<!doctype html>
   const DEFAULTS = __CONFIG__;
   const TOKEN = "__TOKEN__";
   let timer = null, seq = 0, generated = false;
+  const KINDS = [["note", "提示"], ["tip", "技巧"], ["warn", "注意"]];
 
-  function makeBoxRow(box) {
-    const row = document.createElement("div");
-    row.className = "box-row";
-
-    const line = document.createElement("div");
-    line.className = "box-line";
-
-    const kind = document.createElement("select");
-    kind.className = "box-kind";
-    [["note", "注"], ["tip", "技巧"], ["warn", "注意"]].forEach(([value, label]) => {
-      const option = document.createElement("option");
-      option.value = value;
-      option.textContent = label;
-      kind.append(option);
-    });
-    kind.value = box.kind;
-
-    const title = document.createElement("input");
-    title.type = "text";
-    title.className = "box-title";
-    title.placeholder = "标题";
-    title.value = box.title || "";
-
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "box-remove";
-    remove.textContent = "×";
-    remove.setAttribute("aria-label", "删除这个框");
-
-    const text = document.createElement("textarea");
-    text.className = "box-text";
-    text.placeholder = "框内文字";
-    text.rows = 2;
-    text.value = box.text || "";
-
-    line.append(kind, title, remove);
-    row.append(line, text);
-    return row;
-  }
-
-  function renderBoxes(boxes) {
-    const list = $("box-list");
+  function renderCallouts(items) {
+    const list = $("callout-list");
     list.replaceChildren();
-    boxes.forEach((box) => list.append(makeBoxRow(box)));
+    KINDS.forEach(([kind, tag]) => {
+      const item = items.find((entry) => entry.kind === kind) || { label: "", color: "#356a99" };
+      const row = document.createElement("div");
+      row.className = "callout-row";
+
+      const mark = document.createElement("span");
+      mark.className = "tag";
+      mark.textContent = tag;
+
+      const label = document.createElement("input");
+      label.type = "text";
+      label.id = "label-" + kind;
+      label.value = item.label || "";
+      label.placeholder = "默认标题";
+
+      const color = document.createElement("input");
+      color.type = "color";
+      color.id = "color-" + kind;
+      color.value = item.color || "#356a99";
+
+      row.append(mark, label, color);
+      list.append(row);
+    });
   }
 
-  function readBoxes() {
-    return [...document.querySelectorAll(".box-row")].map((row) => ({
-      kind: row.querySelector(".box-kind").value,
-      title: row.querySelector(".box-title").value,
-      text: row.querySelector(".box-text").value,
+  function readCallouts() {
+    return KINDS.map(([kind]) => ({
+      kind,
+      label: $("label-" + kind).value,
+      color: $("color-" + kind).value,
     }));
   }
 
@@ -911,22 +1247,46 @@ INDEX_HTML = """<!doctype html>
   function config() {
     return {
       mode: mode(),
-      margin: Number($("margin").value),
-      tables: $("tables").checked,
-      figures: $("figures").checked,
-      theorems: $("theorems").checked,
-      cetz: $("cetz").checked,
       ratio: $("ratio").value,
       accent: $("accent").value,
-      boxes: readBoxes(),
+      "margin-x": Number($("margin-x").value),
+      "margin-y": Number($("margin-y").value),
+      "page-number": $("page-number").value,
+      "cjk-font": $("cjk-font").value,
+      "latin-font": $("latin-font").value,
+      "math-font": $("math-font").value,
+      "paper-size": Number($("paper-size").value),
+      "slide-size": Number($("slide-size").value),
+      leading: $("leading").value,
+      indent: $("indent").checked,
+      "heading-font": $("heading-font").value,
+      "heading-color": $("heading-color").value,
+      "heading-numbering": $("heading-numbering").value,
+      tables: $("tables").checked,
+      "table-size": $("table-size").value,
+      figures: $("figures").checked,
+      callouts: $("callouts").checked,
+      "callout-items": readCallouts(),
+      "callout-radius": Number($("callout-radius").value),
+      "callout-border": $("callout-border").value,
+      "callout-fill": $("callout-fill").value,
+      theorems: $("theorems").checked,
+      "theorem-color": $("theorem-color").value,
+      "theorem-style": $("theorem-style").value,
+      "theorem-numbering": $("theorem-numbering").value,
+      "proof-style": $("proof-style").value,
+      qed: $("qed").value,
+      cetz: $("cetz").checked,
+      "slide-title-style": $("slide-title-style").value,
+      "slide-title-align": $("slide-title-align").value,
+      "title-slide-style": $("title-slide-style").value,
       editor: $("editor").checked,
     };
   }
 
   function schedule() {
-    $("margin-out").value = Number($("margin").value).toFixed(1) + " cm";
     clearTimeout(timer);
-    timer = setTimeout(refresh, 200);
+    timer = setTimeout(refresh, 250);
   }
 
   async function refresh() {
@@ -993,34 +1353,45 @@ INDEX_HTML = """<!doctype html>
   document.querySelectorAll('input[name="mode"]').forEach((input) => {
     input.addEventListener("change", () => { applyMode(); schedule(); });
   });
-  $("margin").addEventListener("input", schedule);
-  ["tables", "figures", "theorems", "cetz", "ratio", "accent"].forEach((id) => {
-    $(id).addEventListener("input", schedule);
-    $(id).addEventListener("change", schedule);
-  });
-  $("box-list").addEventListener("input", schedule);
-  $("box-list").addEventListener("change", schedule);
-  $("box-list").addEventListener("click", (event) => {
-    if (event.target.classList.contains("box-remove")) {
-      event.target.closest(".box-row").remove();
-      schedule();
-    }
-  });
-  $("add-box").addEventListener("click", () => {
-    $("box-list").append(makeBoxRow({ kind: "note", title: "", text: "" }));
-    schedule();
+  document.querySelectorAll("aside input, aside select").forEach((input) => {
+    input.addEventListener("input", schedule);
+    input.addEventListener("change", schedule);
   });
   $("create").addEventListener("click", createProject);
 
-  $("margin").value = DEFAULTS.margin;
-  $("margin-out").value = Number(DEFAULTS.margin).toFixed(1) + " cm";
-  $("tables").checked = DEFAULTS.tables;
-  $("figures").checked = DEFAULTS.figures;
-  $("theorems").checked = DEFAULTS.theorems;
-  $("cetz").checked = DEFAULTS.cetz;
-  $("ratio").value = DEFAULTS.ratio;
-  $("accent").value = DEFAULTS.accent;
-  renderBoxes(DEFAULTS.boxes);
+  $("margin-x").value = DEFAULTS["margin-x"];
+  $("margin-y").value = DEFAULTS["margin-y"];
+  $("page-number").value = DEFAULTS["page-number"];
+  $("cjk-font").value = DEFAULTS["cjk-font"];
+  $("latin-font").value = DEFAULTS["latin-font"];
+  $("math-font").value = DEFAULTS["math-font"];
+  $("paper-size").value = DEFAULTS["paper-size"];
+  $("slide-size").value = DEFAULTS["slide-size"];
+  $("leading").value = DEFAULTS["leading"];
+  $("indent").checked = DEFAULTS["indent"];
+  $("heading-font").value = DEFAULTS["heading-font"];
+  $("heading-color").value = DEFAULTS["heading-color"];
+  $("heading-numbering").value = DEFAULTS["heading-numbering"];
+  $("tables").checked = DEFAULTS["tables"];
+  $("table-size").value = DEFAULTS["table-size"];
+  $("figures").checked = DEFAULTS["figures"];
+  $("callouts").checked = DEFAULTS["callouts"];
+  $("callout-radius").value = DEFAULTS["callout-radius"];
+  $("callout-border").value = DEFAULTS["callout-border"];
+  $("callout-fill").value = DEFAULTS["callout-fill"];
+  $("theorems").checked = DEFAULTS["theorems"];
+  $("theorem-color").value = DEFAULTS["theorem-color"];
+  $("theorem-style").value = DEFAULTS["theorem-style"];
+  $("theorem-numbering").value = DEFAULTS["theorem-numbering"];
+  $("proof-style").value = DEFAULTS["proof-style"];
+  $("qed").value = DEFAULTS["qed"];
+  $("cetz").checked = DEFAULTS["cetz"];
+  $("ratio").value = DEFAULTS["ratio"];
+  $("accent").value = DEFAULTS["accent"];
+  $("slide-title-style").value = DEFAULTS["slide-title-style"];
+  $("slide-title-align").value = DEFAULTS["slide-title-align"];
+  $("title-slide-style").value = DEFAULTS["title-slide-style"];
+  renderCallouts(DEFAULTS["callout-items"]);
   applyMode();
   refresh();
 </script>

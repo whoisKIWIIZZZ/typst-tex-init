@@ -37,26 +37,35 @@ mkdir my-paper && cd my-paper && texinit
 mkdir my-paper && cd my-paper && typstinit
 ```
 
-打开配置页：
+打开配置页，配置的是模板行为而不是示例正文：
 
 - 模板类型：论文 / 幻灯片
-- 页边距：1.5–4cm
-- 论文：表格默认居中、图与题注默认居中
-- 幻灯片：16:9 或 4:3、主题色
-- 定理、引理、定义、推论与证明框（共用编号）
+- 页面：左右边距、上下边距分别设置；页码可居中、靠右或隐藏
+- 字体：中文宋体 / 黑体 / 楷体 / 仿宋，西文 Pagella / Heros / Termes，数学 Pagella Math / New Computer Modern Math / STIX Two Math
+- 正文：论文字号、幻灯片字号、行距（紧凑 / 标准 / 宽松）、论文首行缩进
+- 论文标题：标题字体（黑体 / 宋体 / 楷体）、标题颜色、编号格式 1.1 / 1.1.1 / 不编号
+- 表格：居中开关、表格字号（跟随正文 / 10pt / 9pt）；图与题注居中开关
+- 提示框：三种框分别设置默认标题与颜色；共用圆角（直角 / 小 / 大）、边框（左侧色条 / 全边框 / 无）、填充（无 / 浅 / 中浅）
+- 定理：颜色、形状（色条加浅底 / 上下线 / 纯文字）、编号（全文连续 / 按节重新编号）、证明框（灰底框 / 无框）、证毕符号（空心 / 实心 / 无）
+- 幻灯片：16:9 或 4:3、主题色、内容页标题栏（下划线 / 色块 / 左侧竖条 / 纯文字）、标题对齐、标题页布局（居中 / 左对齐）
 - cetz 坐标与曲线（`@preview/cetz:0.4.2`，首次编译联网下载）
-- 提示框：任意数量，每条可选注 / 技巧 / 注意，自定义标题与框内文字；幻灯片每页放三个，多出的自动续页
 - 生成后是否打开 VS Code
 
 每改一项，右侧用 `typst compile --format svg` 编译真实输出并显示页面，预览与最终文件由同一套生成代码产出。点“生成项目”后写入 `main.typ` 与 `prem.typ`；任一文件已存在时拒绝覆盖。配置页带本次会话的随机令牌，其他本地页面不能触发生成。
 
-生成后的 `prem.typ` 顶部有模板配置，之后可以直接改：
+生成后的 `prem.typ` 顶部集中保存这些配置，之后可以直接改：
 
 ```typst
-#let page-margin = 2.5cm
-#let center-tables = true
-#let center-figures = true
-#let accent = rgb("#2f5d8a")
+#let page-margin = (x: 2.5cm, y: 2.5cm)
+#let body-size = 11pt
+#let line-leading = 1em
+#let page-numbering = "1"
+#let heading-font = (latin, cjk)
+#let table-size = none
+#let callout-border = "left"
+#let theorem-style = "bar"
+#let theorem-numbering = "continuous"
+#let qed = $square.stroked$
 ```
 
 ### 命令选项
@@ -70,9 +79,9 @@ mkdir my-paper && cd my-paper && typstinit
 ### 论文组件
 
 - `#image-text(image("x.png", width: 100%), [说明文字])`：左图右文，图占 46% 栏宽，正文在右栏顶部对齐。
-- `#note[...]`、`#tip[...]`、`#warn[...]`：左侧色条加浅色底的提示框；`#note(title: [自定义])[...]` 改标题。
-- `#theorem[...]`、`#lemma[...]`、`#corollary[...]`、`#definition[...]`：共用编号，`title:` 可加括号说明。
-- `#proof[...]`：灰底、左侧竖线的证明框，末尾自动右对齐 `□`。
+- `#note[...]`、`#tip[...]`、`#warn[...]`：提示框，默认标题、颜色与形状来自配置；`#note(title: [自定义])[...]` 可单次覆盖标题。
+- `#theorem[...]`、`#lemma[...]`、`#corollary[...]`、`#definition[...]`：共用计数器，`title:` 可加括号说明；外观与编号方式来自配置。
+- `#proof[...]`：证明块，是否有灰底框与末尾符号由配置决定。
 - `#canvas({ import draw: * ... })`：cetz 绘图，开启“cetz 坐标与曲线”后可用。
 - `#cover`、`#abstract-block`、`#heiti`、`#kaishu`、`#fangsong`、`#mono`：标题页、摘要与字体切换。
 
@@ -88,7 +97,7 @@ mkdir my-paper && cd my-paper && typstinit
 ]
 ```
 
-正文 18pt，不缩进、两端不强制对齐；表格与图仍按配置居中。页脚只有页码。幻灯片同样可以使用提示框、定理与证明框、cetz 和 `image-text`。
+正文字号、行距、页边距、主题色与标题栏样式都来自配置；不缩进、两端不强制对齐。页码位置与论文共用同一项设置。幻灯片同样可以使用提示框、定理与证明框、cetz 和 `image-text`。
 
 ### 预览与字体
 
