@@ -1,0 +1,50 @@
+#!/bin/bash
+set -euo pipefail
+
+src=${BASH_SOURCE[0]}
+while [[ -L "$src" ]]; do
+  dir=$(cd -P "$(dirname "$src")" && pwd)
+  src=$(readlink "$src")
+  [[ "$src" != /* ]] && src="$dir/$src"
+done
+here=$(cd -P "$(dirname "$src")" && pwd)
+
+if ! command -v typst >/dev/null 2>&1; then
+  echo "typstinit: 未找到 typst 命令" >&2
+  exit 1
+fi
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "typstinit: 未找到 python3 命令" >&2
+  exit 1
+fi
+
+# 字体：Fandol（中文）与 TeX Gyre Pagella Math 只在 TeX Live 中，
+# 链接到 ~/Library/Fonts 后 typst 与 tinymist 都能直接找到，无需 --font-path。
+fonts=$(typst fonts)
+
+install_fonts() {
+  local family=$1
+  shift
+  if grep -qxF "$family" <<<"$fonts"; then
+    return 0
+  fi
+  mkdir -p "$HOME/Library/Fonts"
+  local file src
+  for file in "$@"; do
+    src=$(kpsewhich "$file" 2>/dev/null || true)
+    if [[ -z "$src" ]]; then
+      echo "typstinit: 未找到 $file，跳过" >&2
+      continue
+    fi
+    ln -sfn "$src" "$HOME/Library/Fonts/$file"
+    echo "typstinit: 已链接 $file"
+  done
+}
+
+install_fonts "FandolSong" FandolSong-Regular.otf FandolSong-Bold.otf
+install_fonts "FandolHei" FandolHei-Regular.otf
+install_fonts "FandolKai" FandolKai-Regular.otf
+install_fonts "FandolFang R" FandolFang-Regular.otf
+install_fonts "TeX Gyre Pagella Math" texgyrepagella-math.otf
+
+exec python3 "$here/typstinit.py" "$@"

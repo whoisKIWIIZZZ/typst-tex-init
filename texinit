@@ -1,0 +1,119 @@
+#!/bin/bash
+set -euo pipefail
+
+open_vscode=1
+if [[ $# -gt 1 ]]; then
+  echo "用法: texinit [--no-open]" >&2
+  exit 2
+fi
+if [[ $# -eq 1 ]]; then
+  if [[ "$1" == "--no-open" ]]; then
+    open_vscode=0
+  else
+    echo "用法: texinit [--no-open]" >&2
+    exit 2
+  fi
+fi
+
+for f in main.tex prem.tex; do
+  if [[ -e "$f" ]]; then
+    echo "texinit: $f 已存在，未修改任何文件" >&2
+    exit 1
+  fi
+done
+
+cat > prem.tex <<'EOF'
+% 字体设置：Fandol（中文）+ TeX Gyre Pagella / Heros（西文）+ Pazo（数学）
+% 用法：在 ctex 文档类之后 \input{prem}
+% 编译：xelatex 或 lualatex；pdflatex 不支持 fontspec 与 Fandol OTF
+
+\usepackage{fontspec}
+\usepackage{mathpazo}  % PazoMath 与 URW PalladioL；必须在 \setmainfont 之前加载
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{Latin Modern Mono}[Scale=MatchLowercase]
+
+% 节标题：中文用宋体加粗，编号与西文用 Pagella 加粗
+\ctexset{
+  section/format       = \Large\bfseries,
+  subsection/format    = \large\bfseries,
+  subsubsection/format = \normalsize\bfseries,
+}
+EOF
+
+cat > main.tex <<'EOF'
+% !TeX program = xelatex
+%!LW recipe=latexmk-xelatex
+% 编译：latexmk -xelatex main.tex，或连续运行两次 xelatex main.tex
+\documentclass[11pt,a4paper,fontset=fandol]{ctexart}
+
+\input{prem}
+
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage[hidelinks]{hyperref}
+
+\title{\bfseries 论文中文标题\\English Subtitle}
+\author{作者姓名 \quad 合作者姓名\\单位名称}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+摘要示例：中文正文使用 FandolSong（宋体），西文使用 TeX Gyre Pagella，数学使用 PazoMath 与 URW PalladioL。
+\end{abstract}
+
+\section{引言}
+这是中文正文示例，\emph{楷体用于强调}，\textbf{宋体加粗用于强调}，\textsf{黑体用于无衬线文字}，\texttt{code/path.sh} 使用等宽字体。西文行内示例：\emph{JEPA}、\textbf{Platonic Reasoning}、\textsf{TeX Gyre Heros}。
+
+行内公式 $x_i \in \mathbb{R}^d$，行间公式：
+\[
+  \mathcal{L}(\theta)=\sum_{i=1}^{n}\left\|f_\theta(x_i)-y_i\right\|_2^2+\lambda\|\theta\|_1 .
+\]
+
+\subsection{字体对照}
+中文正文与加粗使用宋体，强调使用楷体，节标题使用宋体加粗。西文正文、无衬线、等宽分别使用 Pagella、Heros、Latin Modern Mono。
+
+\end{document}
+EOF
+
+if [[ -e .vscode/settings.json ]]; then
+  echo "texinit: .vscode/settings.json 已存在，跳过；请确认其中有 latexmk-xelatex recipe" >&2
+else
+  mkdir -p .vscode
+  cat > .vscode/settings.json <<'EOF'
+{
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "latexmk-xelatex",
+      "tools": ["latexmk-xelatex"]
+    }
+  ],
+  "latex-workshop.latex.tools": [
+    {
+      "name": "latexmk-xelatex",
+      "command": "latexmk",
+      "args": [
+        "-xelatex",
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "%DOC%"
+      ]
+    }
+  ]
+}
+EOF
+fi
+
+if (( open_vscode )); then
+  if command -v code >/dev/null 2>&1; then
+    code .
+  else
+    echo "texinit: 未找到 code 命令，文件已生成" >&2
+  fi
+fi
